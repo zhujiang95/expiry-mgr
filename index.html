@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>到期管家</title>
+<link rel="stylesheet" href="css/style.css?v=20261221a">
+</head>
+<body>
+
+<!-- 顶部栏 -->
+<header class="topbar">
+  <div class="tb-row">
+    <div class="brand">
+      <div class="brand-seal">⏳</div>
+      <div class="brand-text">
+        <h1>到期管家</h1>
+        <span id="hdrSub">记录一切会过期的东西</span>
+      </div>
+    </div>
+    <div class="topbar-tools">
+      <button class="icon-btn" id="btnSearch" title="搜索">🔍</button>
+      <button class="icon-btn" id="btnHome" title="返回小家庭">⌂</button>
+    </div>
+  </div>
+  <div class="search-row" id="searchRow" style="display:none">
+    <input id="searchInput" placeholder="搜索名称 / 备注 / 批号…">
+  </div>
+</header>
+
+<!-- 主区 -->
+<main id="main">
+  <section class="view active" id="view-home">
+    <div class="scroll-area" id="homeWrap"></div>
+  </section>
+  <section class="view" id="view-me">
+    <div class="scroll-area" id="meWrap"></div>
+  </section>
+  <div class="fab-col" id="fabCol"><button class="fab" id="fab">＋ 添加</button></div>
+</main>
+
+<!-- 底部导航 -->
+<nav class="tabbar">
+  <button id="tab-home" class="on">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.5 2"/></svg>
+    <span>到期</span>
+  </button>
+  <button id="tab-me">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>
+    <span>我的</span>
+  </button>
+</nav>
+
+<!-- 隐藏文件输入 -->
+<input type="file" id="importInput" accept="application/json,.json" style="display:none">
+
+<!-- 底部弹层 -->
+<div class="sheet-mask" id="sheetMask">
+  <div class="sheet"><div id="sheetBody"></div></div>
+</div>
+
+<!-- 确认弹窗 -->
+<div class="modal-mask" id="modalMask">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle"></div>
+    <div class="modal-msg" id="modalMsg"></div>
+    <div class="modal-btns">
+      <button id="modalCancel">取消</button>
+      <button id="modalOk" class="danger">确定</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="data-ver" id="dataVer"></div>
+
+<!-- 宿主环境（小家庭加载时存在；独立运行时 404 忽略） -->
+<script src="../../js/host.js?v=1.1.0"></script>
+<script src="../../js/sync.js?v=1.1.0"></script>
+<script src="js/store.js?v=20261221a"></script>
+<script src="js/app.js?v=20261221a"></script>
+</body>
+</html>
