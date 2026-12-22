@@ -309,7 +309,8 @@ window.EX.version = '1.0.0';
         store.meta.dirty = !!v;
         saveJSON(META_KEY, store.meta);
       },
-      isEmpty: function (d) { return !Array.isArray(d) || d.length === 0; }
+      isEmpty: function (d) { return !Array.isArray(d) || d.length === 0; },
+      merge: function (remote) { return window.XJSync.unionById(store.items, remote); }
     });
   }
 
