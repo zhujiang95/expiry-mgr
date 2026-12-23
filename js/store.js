@@ -9,7 +9,7 @@
  * 备份导出：AndroidBridge.saveBackup(json, fileName)
  */
 window.EX = window.EX || {};
-window.EX.version = '1.0.0';
+window.EX.version = '1.1.0';
 
 (function () {
   'use strict';
