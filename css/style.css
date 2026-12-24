@@ -167,6 +167,7 @@ input, textarea, select { font-family: inherit; }
 .it-days.s30 { background: var(--mid-bg); color: var(--mid); }
 .it-days.ok { background: var(--ok-bg); color: var(--ok-ink); }
 .it-days.done { background: var(--ok-bg); color: var(--ok-ink); }
+.it-days.forever { background: var(--primary-soft); color: var(--primary-deep); }
 .it-end { font-size: 10px; color: var(--muted); margin-top: 3px; }
 .it-extra { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .it-tag {

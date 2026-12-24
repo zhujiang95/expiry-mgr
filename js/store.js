@@ -4,12 +4,12 @@
  * 独立运行（直接打开模块页）为纯 localStorage，无服务器配置。
  * 数据模型（单分区数组，便于排序/统计）：
  *   item = { id, name, cat, mode:'end'|'dur', start, durN, durUnit:'y'|'m'|'d',
- *            end, balance, qty, batch, note, done,
+ *            end(留空 = 长期有效，如储值卡), balance, qty, batch, note, done,
  *            flows: [{date, amount(正充负消), balance}] }   flows 仅会员卡常用
  * 备份导出：AndroidBridge.saveBackup(json, fileName)
  */
 window.EX = window.EX || {};
-window.EX.version = '1.1.0';
+window.EX.version = '1.2.0';
 
 (function () {
   'use strict';
@@ -92,9 +92,8 @@ window.EX.version = '1.1.0';
     var start = isDate(it.start) ? it.start : '';
     var durN = Math.round(+it.durN || 0);
     var durUnit = ['y', 'm', 'd'].indexOf(it.durUnit) >= 0 ? it.durUnit : 'y';
-    // 由 起始日+时长 重算到期日（时长模式为准）
+    // 由 起始日+时长 重算到期日（仅时长模式）；到期日留空 = 长期有效，不做自动推导
     if (mode === 'dur' && start && durN > 0) end = addDuration(start, durN, durUnit);
-    if (!end && start && durN > 0) end = addDuration(start, durN, durUnit);
     return {
       id: it.id || '',
       name: String(it.name || '').trim().slice(0, 40) || '未命名',
@@ -191,20 +190,36 @@ window.EX.version = '1.1.0';
     store.bump();
   };
 
-  /* 快速续期：起始=原到期日，时长沿用原时长（无时长则顺延一年），清除已处理 */
-  store.renewItem = function (id) {
+  /* 续期：以原到期日（已逾期同样按原到期日；无到期日则今天）为基准加 n 个 unit，
+   * 得新到期日并记为时长模式，清除已处理标记；flows 保持不变 */
+  store.renewItem = function (id, n, unit) {
     var it = store.item(id);
-    if (!it || !it.end) return null;
-    var keepDur = it.mode === 'dur' && it.durN > 0;
-    var newStart = it.end;
-    var newEnd = keepDur ? addDuration(newStart, it.durN, it.durUnit) : addDuration(newStart, 1, 'y');
+    if (!it) return null;
+    var nn = n > 0 ? Math.round(n) : 1;
+    var uu = ['y', 'm', 'd'].indexOf(unit) >= 0 ? unit : 'y';
+    var base = it.end || todayStr(); // 无到期日项目：续期 = 以今天为基准设定到期日
+    var newEnd = addDuration(base, nn, uu);
     store.updateItem(id, {
-      start: newStart,
-      mode: keepDur ? 'dur' : 'end',
+      start: base,
+      mode: 'dur',
+      durN: nn,
+      durUnit: uu,
       end: newEnd,
       done: false
     });
     return newEnd;
+  };
+
+  /* 续期为长期有效：清空到期日（类似储值卡），清除已处理标记；flows 保持不变 */
+  store.renewItemForever = function (id) {
+    var it = store.item(id);
+    if (!it) return false;
+    store.updateItem(id, {
+      mode: 'end',
+      end: '',
+      done: false
+    });
+    return true;
   };
 
   /* 记一笔充值/消费流水（会员卡等）；balance 有值时同步刷新条目余额 */

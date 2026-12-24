@@ -18,7 +18,7 @@
     return n % 1 === 0 ? String(n) : n.toFixed(2);
   }
   function daysText(left) {
-    if (left === null) return '无到期日';
+    if (left === null) return '长期有效'; // 无到期日（留空）= 长期有效
     if (left < 0) return '已过 ' + Math.abs(left) + ' 天';
     if (left === 0) return '今天到期';
     if (left <= 30) return '剩 ' + left + ' 天';
@@ -130,6 +130,7 @@
       html += list.map(function (it) {
         var left = S.daysLeft(it);
         var cls = daysClass(it);
+        if (!it.end && !it.done) cls = 'forever'; // 无到期日 → 长期有效徽标
         var icon = S.CAT_ICONS[it.cat] || '📦';
         var tags = ['<span class="it-cat">' + esc(it.cat) + '</span>'];
         if (it.balance !== null) tags.push('<span class="it-tag balance">余额 ¥' + fmtMoney(it.balance) + '</span>');
@@ -141,7 +142,7 @@
           '<div class="it-top">' +
           '<span class="it-icon">' + icon + '</span>' +
           '<div class="it-main"><div class="it-name">' + esc(it.name) + '</div>' +
-          '<div class="it-sub">' + (it.end ? '到期 ' + it.end : '未设到期日') +
+          '<div class="it-sub">' + (it.end ? '到期 ' + it.end : '长期有效') +
           (it.start ? ' · 自 ' + it.start : '') + '</div></div>' +
           '<div class="it-right"><div class="it-days ' + cls + '">' +
           (it.done ? '已处理' : daysText(left)) + '</div>' +
@@ -199,7 +200,7 @@
       '<button data-m="end" class="' + (d.mode === 'end' ? 'on' : '') + '">直接填到期日</button>' +
       '<button data-m="dur" class="' + (d.mode === 'dur' ? 'on' : '') + '">开始日 + 时长</button></div></div>' +
       '<div id="efEndWrap" class="f-field" style="display:' + (d.mode === 'end' ? '' : 'none') + '">' +
-      '<label>到期日</label><input class="f-input" id="efEnd" type="date" value="' + esc(d.end) + '"></div>' +
+      '<label>到期日（选填）</label><input class="f-input" id="efEnd" type="date" value="' + esc(d.end) + '" placeholder="留空 = 长期有效"></div>' +
       '<div id="efDurWrap" style="display:' + (d.mode === 'dur' ? '' : 'none') + '">' +
       '<div class="f-row">' +
       '<div class="f-field"><label>开始日（购买/充值/生产日）</label><input class="f-input" id="efStart" type="date" value="' + esc(d.start) + '"></div>' +
@@ -246,16 +247,17 @@
     $('efSave').addEventListener('click', function () {
       var name = $('efName').value.trim();
       if (!name) { toast('请填写名称'); return; }
-      var end;
+      var end = '';
       if (d.mode === 'dur') {
         var start = $('efStart').value;
         var n = Math.round(+$('efDurN').value || 0);
-        if (!start) { toast('请填开始日'); return; }
-        if (n <= 0) { toast('时长需大于 0'); return; }
-        end = S.addDuration(start, n, d.durUnit);
+        if (start) {
+          if (n <= 0) { toast('时长需大于 0'); return; }
+          end = S.addDuration(start, n, d.durUnit);
+        }
+        // 开始日留空 → 不产生到期日，保存为长期有效
       } else {
-        end = $('efEnd').value;
-        if (!end) { toast('请填到期日'); return; }
+        end = $('efEnd').value; // 留空 = 长期有效（如储值卡）
       }
       var patch = {
         name: name, cat: d.cat, mode: d.mode,
@@ -268,8 +270,8 @@
         note: $('efNote').value.trim(),
         done: it ? it.done : false
       };
-      if (it) { S.updateItem(it.id, patch); toast('已保存'); }
-      else { S.addItem(patch); toast('已添加'); }
+      if (it) { S.updateItem(it.id, patch); toast(end ? '已保存' : '已保存 · 长期有效'); }
+      else { S.addItem(patch); toast(end ? '已添加' : '已添加 · 长期有效'); }
       closeSheet();
       refresh();
     });
@@ -308,11 +310,12 @@
     if (!it) return;
     var left = S.daysLeft(it);
     var cls = daysClass(it);
+    if (!it.end && !it.done) cls = 'forever'; // 无到期日 → 长期有效徽标
     var icon = S.CAT_ICONS[it.cat] || '📦';
     var rows =
       row('类别', esc(it.cat) + ' ' + icon) +
       (it.start ? row('开始日', esc(it.start)) : '') +
-      row('到期日', esc(it.end || '未设')) +
+      row('到期日', esc(it.end || '长期有效')) +
       row('剩余', '<span class="it-days ' + cls + '">' + (it.done ? '已处理' : daysText(left)) + '</span>') +
       (it.balance !== null ? row('余额', '¥' + fmtMoney(it.balance)) : '') +
       (it.qty !== null ? row('数量', String(it.qty)) : '') +
@@ -343,12 +346,12 @@
       '<div class="d-info-row-group" style="display:contents">' + rows + '</div>' +
       flowsHtml +
       '<div class="d-acts">' +
-      (it.end ? '<button class="btn" id="dtRenew">续期</button>' : '') +
+      '<button class="btn" id="dtRenew">续期</button>' +
       '<button class="btn" id="dtDone">' + (it.done ? '取消处理' : '标记已处理') + '</button>' +
       '<button class="btn" id="dtEdit">编辑</button>' +
       '<button class="btn danger" id="dtDel">删除</button>' +
       '</div>' +
-      '<div class="f-hint">「续期」＝ 从当前到期日顺延一个原时长（无时长则 +1 年）。</div>'
+      '<div class="f-hint">「续期」＝ 可选时长从当前到期日顺延，也可设为长期有效；无到期日项目续期＝以今天为基准设定到期日。</div>'
     );
     if ($('flAdd')) $('flAdd').addEventListener('click', function () {
       var amount = +$('flAmount').value || 0;
@@ -360,10 +363,7 @@
       refresh();
     });
     if ($('dtRenew')) $('dtRenew').addEventListener('click', function () {
-      var newEnd = S.renewItem(it.id);
-      toast('已续期到 ' + newEnd);
-      closeSheet();
-      refresh();
+      openRenewSheet(it);
     });
     $('dtDone').addEventListener('click', function () {
       S.updateItem(it.id, { done: !it.done });
@@ -383,6 +383,72 @@
     function row(label, val) {
       return '<div class="d-info-row"><div class="ir-label">' + label + '</div><div class="ir-val">' + val + '</div></div>';
     }
+  }
+
+  /* ---------- 续期：弹层选时长 ---------- */
+  var RENEW_OPTS = [
+    { n: 1, u: 'm', label: '1个月' },
+    { n: 3, u: 'm', label: '3个月' },
+    { n: 6, u: 'm', label: '6个月' },
+    { n: 1, u: 'y', label: '1年' },
+    { n: 2, u: 'y', label: '2年' },
+    { n: 3, u: 'y', label: '3年' },
+    { f: true, label: '长期' }
+  ];
+  // 默认预选：与原时长（时长模式的 durN/durUnit）匹配的选项，无匹配则 1 年
+  function defaultRenewIdx(it) {
+    if (it.mode === 'dur' && it.durN > 0) {
+      for (var i = 0; i < RENEW_OPTS.length; i++) {
+        var o = RENEW_OPTS[i];
+        if (!o.f && o.n === it.durN && o.u === it.durUnit) return i;
+      }
+    }
+    return 3; // 1年
+  }
+
+  function openRenewSheet(it) {
+    var sel = defaultRenewIdx(it);
+    var base = it.end || S.todayStr(); // 基准：原到期日（已逾期同）；无到期日用今天
+    openSheet(
+      '<div class="f-title">续期「' + esc(it.name) + '」</div>' +
+      '<div class="f-sub">' + (it.end
+        ? '以当前到期日 ' + it.end + ' 为基准顺延（已逾期同样按原到期日算）'
+        : '当前长期有效，将以今天 ' + base + ' 为基准设定到期日') + '</div>' +
+      '<div class="cat-chips" id="rnOpts">' +
+      RENEW_OPTS.map(function (o, i) {
+        return '<button data-i="' + i + '" class="' + (i === sel ? 'on' : '') + '">' + o.label + '</button>';
+      }).join('') + '</div>' +
+      '<div class="f-hint" id="rnHint"></div>' +
+      '<button class="btn primary block f-submit" id="rnGo">确定续期</button>'
+    );
+    function syncHint() {
+      var o = RENEW_OPTS[sel];
+      $('rnGo').textContent = o.f ? '设为长期有效' : '确定续期';
+      $('rnHint').textContent = o.f
+        ? '将清空到期日，该项目变为长期有效（类似储值卡）。'
+        : '新到期日：' + S.addDuration(base, o.n, o.u);
+    }
+    syncHint();
+    $('rnOpts').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-i]');
+      if (!b) return;
+      sel = +b.getAttribute('data-i');
+      Array.prototype.forEach.call($('rnOpts').children, function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      syncHint();
+    });
+    $('rnGo').addEventListener('click', function () {
+      var o = RENEW_OPTS[sel];
+      if (o.f) {
+        S.renewItemForever(it.id);
+        toast('已设为长期有效');
+      } else {
+        var newEnd = S.renewItem(it.id, o.n, o.u);
+        toast('已续期到 ' + newEnd);
+      }
+      closeSheet();
+      refresh();
+    });
   }
 
   /* ---------- 我的 ---------- */
@@ -464,7 +530,7 @@
       $('tab-' + t).classList.toggle('on', t === tab);
     });
     $('fabCol').style.display = tab === 'home' ? '' : 'none';
-    renderAll();
+    refresh();
   }
   $('tab-home').addEventListener('click', function () { switchTab('home'); });
   $('tab-me').addEventListener('click', function () { switchTab('me'); });
@@ -474,7 +540,7 @@
     if (!state.searchOpen) {
       state.search = '';
       $('searchInput').value = '';
-      renderAll();
+      refresh();
     }
     renderHeader();
   });
